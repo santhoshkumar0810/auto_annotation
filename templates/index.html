@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Auto Annotation Tool - FastSAM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/outline/index.css"
+    />
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <style>
+      /* Spinner Animation */
+      .spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-right: 8px;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <div class="header">
+        <h1>
+          <svg
+            class="icon"
+            style="
+              width: 32px;
+              height: 32px;
+              display: inline-block;
+              vertical-align: middle;
+              margin-right: 12px;
+            "
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M13 10V3L4 14h7v7l9-11h-7z"
+            ></path>
+          </svg>
+          Auto Annotation Tool
+        </h1>
+        <p>Powered by FastSAM - AI-Assisted YOLO Annotation</p>
+      </div>
+
+      <!-- Setup Section -->
+      <div class="card" id="setupCard">
+        <h2 class="card-title">Setup Configuration</h2>
+
+        <div class="grid">
+          <div class="form-group">
+            <label class="form-label">Images Folder Path</label>
+            <div style="display: flex; gap: 10px">
+              <input
+                type="text"
+                id="imagesPath"
+                class="form-input"
+                placeholder="D:\dataset\images"
+                style="flex: 1"
+              />
+              <button
+                type="button"
+                id="browseImagesBtn"
+                class="btn btn-primary"
+                style="white-space: nowrap"
+              >
+                <svg
+                  style="width: 18px; height: 18px"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                  ></path>
+                </svg>
+                <span>Browse</span>
+              </button>
+            </div>
+            <input
+              type="file"
+              id="imagesFolderPicker"
+              webkitdirectory
+              directory
+              multiple
+              style="display: none"
+            />
+            <small
+              style="
+                color: var(--text-secondary);
+                margin-top: 4px;
+                display: block;
+              "
+            >
+              Folder containing images to annotate. Click Browse to select a
+              folder.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Annotations Output Folder</label>
+            <div style="display: flex; gap: 10px">
+              <input
+                type="text"
+                id="annotationsPath"
+                class="form-input"
+                placeholder="D:\dataset\labels"
+                style="flex: 1"
+              />
+              <button
+                type="button"
+                id="browseAnnotationsBtn"
+                class="btn btn-primary"
+                style="white-space: nowrap"
+              >
+                <svg
+                  style="width: 18px; height: 18px"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                  ></path>
+                </svg>
+                <span>Browse</span>
+              </button>
+            </div>
+            <input
+              type="file"
+              id="annotationsFolderPicker"
+              webkitdirectory
+              directory
+              multiple
+              style="display: none"
+            />
+            <small
+              style="
+                color: var(--text-secondary);
+                margin-top: 4px;
+                display: block;
+              "
+            >
+              Folder where YOLO .txt files will be saved (will be created if
+              needed)
+            </small>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Class Names (comma-separated)</label>
+          <input
+            type="text"
+            id="classNames"
+            class="form-input"
+            placeholder="person, car, bicycle, dog, cat"
+          />
+          <small
+            style="
+              color: var(--text-secondary);
+              margin-top: 4px;
+              display: block;
+            "
+          >
+            Enter class names in order (class 0, class 1, etc.)
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confidence Threshold</label>
+          <input
+            type="number"
+            id="confidenceThreshold"
+            class="form-input"
+            placeholder="0.7"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.7"
+          />
+          <small
+            style="
+              color: var(--text-secondary);
+              margin-top: 4px;
+              display: block;
+            "
+          >
+            Minimum confidence score for object detection (0.0 - 1.0). Lower values detect more objects but may include false positives.
+          </small>
+        </div>
+
+        <div id="classTagsContainer" style="margin: 16px 0"></div>
+
+        <button id="loadConfigBtn" class="btn btn-primary">
+          <svg
+            style="width: 18px; height: 18px"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M13 10V3L4 14h7v7l9-11h-7z"
+            ></path>
+          </svg>
+          <span>Load Configuration</span>
+        </button>
+      </div>
+
+      <!-- Processing Section -->
+      <div class="card hidden" id="processingCard">
+        <h2 class="card-title">Auto-Annotation Processing</h2>
+
+        <div class="alert alert-info">
+          <strong>Ready to process!</strong> Click the button below to start
+          automatic annotation. FastSAM finds ALL objects, then CLIP classifies
+          them into YOUR custom classes.
+        </div>
+
+        <div class="alert alert-success">
+          <strong>Smart Multi-Class Detection:</strong> Works with ANY custom
+          classes you define! FastSAM detects all objects → CLIP identifies
+          which of your classes each object belongs to → Automatic annotation
+          complete!
+        </div>
+
+        <button id="processBtn" class="btn btn-success">
+          <svg
+            style="width: 18px; height: 18px"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+            ></path>
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            ></path>
+          </svg>
+          <span>Start Auto-Annotation</span>
+        </button>
+
+        <div id="progressContainer" class="progress-container hidden">
+          <div class="progress-bar">
+            <div
+              id="progressFill"
+              class="progress-fill"
+              style="width: 0%"
+            ></div>
+          </div>
+          <div id="progressText" class="progress-text">Processing...</div>
+        </div>
+      </div>
+
+      <!-- Statistics Section -->
+      <div class="card hidden" id="statsCard">
+        <h2 class="card-title">Annotation Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotalImages">0</div>
+            <div class="stat-label">Total Images</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statAnnotated">0</div>
+            <div class="stat-label">Annotated</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statTotalAnnotations">0</div>
+            <div class="stat-label">Total Boxes</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statAvgAnnotations">0</div>
+            <div class="stat-label">Avg per Image</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editor Section -->
+      <div class="card hidden" id="editorCard">
+        <h2 class="card-title">Annotation Editor</h2>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <button id="prevBtn" class="btn btn-primary">
+              <svg
+                style="width: 18px; height: 18px"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 19l-7-7 7-7"
+                ></path>
+              </svg>
+              <span>Previous</span>
+            </button>
+            <button id="nextBtn" class="btn btn-primary">
+              <span>Next</span>
+              <svg
+                style="width: 18px; height: 18px"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 5l7 7-7 7"
+                ></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-separator"></div>
+
+          <div class="toolbar-group">
+            <button id="addBoxBtn" class="btn btn-success">
+              <svg
+                style="width: 18px; height: 18px"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 4v16m8-8H4"
+                ></path>
+              </svg>
+              <span>Add Box</span>
+            </button>
+            <button id="deleteBoxBtn" class="btn btn-danger">
+              <svg
+                style="width: 18px; height: 18px"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                ></path>
+              </svg>
+              <span>Delete Selected</span>
+            </button>
+          </div>
+
+          <div class="toolbar-separator"></div>
+
+          <div class="toolbar-group">
+            <label class="form-label" style="margin: 0; font-size: 0.8125rem"
+              >Class:</label
+            >
+            <select
+              id="boxClassSelect"
+              class="form-input"
+              style="width: auto; min-width: 160px; padding: 10px 16px"
+            ></select>
+            <span id="classCountDisplay" style="margin-left: 12px; color: var(--text-secondary); font-size: 0.875rem; white-space: nowrap;">
+              Count: 0
+            </span>
+          </div>
+
+          <div class="toolbar-separator"></div>
+
+          <div class="toolbar-group">
+            <button id="saveBtn" class="btn btn-success">
+              <svg
+                style="width: 18px; height: 18px"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
+                ></path>
+              </svg>
+              <span>Save</span>
+            </button>
+            <button id="refreshStatsBtn" class="btn btn-primary">
+              <svg
+                style="width: 18px; height: 18px"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                ></path>
+              </svg>
+              <span>Refresh Stats</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Image Info -->
+        <div id="imageInfo" class="image-info">
+          <div>
+            <strong>Image:</strong> <span id="currentImageName">-</span>
+          </div>
+          <div>
+            <strong>Index:</strong> <span id="currentImageIndex">-</span>
+          </div>
+          <div>
+            <strong>Annotations:</strong>
+            <span id="currentAnnotationCount">0</span>
+          </div>
+          <div>
+            <strong>Confidence:</strong>
+            <span id="selectedConfidence">-</span>
+          </div>
+        </div>
+
+        <!-- Canvas -->
+        <div class="canvas-container">
+          <div class="canvas-wrapper">
+            <canvas id="annotationCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Image Gallery -->
+        <h3
+          style="
+            margin: 24px 0 16px;
+            color: var(--text-secondary);
+            font-size: 1.125rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          "
+        >
+          <svg
+            style="width: 20px; height: 20px"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+            ></path>
+          </svg>
+          Image Gallery
+        </h3>
+        <div id="imageGallery" class="image-gallery"></div>
+      </div>
+    </div>
+
+
+
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/annotator.js"></script>
+  </body>
+</html>
